@@ -21,6 +21,38 @@ itself. After a HotSync, open the photos in your browser or extract them with a 
   Palm OS 3.3 updates exist for most of them.
 * The WQV-2 and WQV-10 have not been tried yet. If you own one, please report how it goes.
 
+## New to Palm? Start here
+
+Just bought a Palm? Here is how to get it talking to your computer. You only do this once.
+
+**What you need**
+* A Palm with an infrared port (see the table above) and **fresh batteries**. The m100 takes two AAA.
+* Its **HotSync cradle or cable**. Older Palms (m100, m105, Palm III/V) use a **serial** cradle: on a
+  recent PC you also need a **USB-to-serial adapter** (a few euros). Later Palms (m500 series, Zire,
+  Tungsten) use **USB**.
+* A **Windows** computer (Windows 10 and 11 work). Palm Desktop does not run on recent Macs.
+
+**1. Install Palm Desktop.** It includes **HotSync Manager**, the program that talks to the Palm.
+Download Palm Desktop 6.2.2 from [PalmDB](https://palmdb.net/app/palm-desktop) and choose
+**Complete install**. When asked, give your Palm a user name: it becomes the name of your folder.
+* USB cradle on Windows 10/11: also install the **Aceeca USB drivers** linked on the same page.
+* If your Palm doesn't sync (older Palms such as the m100): run the **legacy HotSync fix by
+  PimlicoSoft**, also on that page.
+
+**2. Set up HotSync Manager.** Its icon (red and blue arrows in a circle) sits next to the clock.
+Click it and tick **Local USB** for a USB cradle, or **Local Serial** for a serial cradle. For a
+serial cradle, also choose the COM port of your adapter in **Setup… > Local** (Windows Device Manager
+shows it under "Ports (COM & LPT)").
+
+**3. Do a first HotSync.** Put the Palm in its cradle and press the **HotSync button** on the cradle
+(or tap HotSync on the Palm). The first time, Palm Desktop asks which user this Palm belongs to.
+When it's done, your computer has a `Backup` folder for this Palm.
+
+**4. Install apps.** Double-click a `.prc` file: Palm Desktop puts it in its install queue. It is
+copied to the Palm at the next HotSync.
+
+That's it: go to the next section.
+
 ## How to use it
 
 1. **Install the app:** download [`WQVPalm-en.prc`](app/WQVPalm-en.prc) (English) or

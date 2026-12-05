@@ -24,6 +24,43 @@ petit script.
 * La WQV-2 et la WQV-10 n'ont pas encore été essayées. Si vous en avez une, dites-nous comment ça se
   passe.
 
+## Nouveau sur Palm ? Commencez ici
+
+Vous venez d'acheter un Palm ? Voici comment le faire communiquer avec votre ordinateur. Ça ne se fait
+qu'une fois.
+
+**Ce qu'il vous faut**
+* Un Palm avec infrarouge (voir le tableau plus haut) et des **piles neuves**. Le m100 prend deux piles
+  AAA.
+* Son **socle ou câble HotSync**. Les anciens Palm (m100, m105, Palm III/V) utilisent un socle
+  **série** : sur un PC récent, il faut aussi un **adaptateur USB-série** (quelques euros). Les Palm
+  plus récents (série m500, Zire, Tungsten) utilisent l'**USB**.
+* Un ordinateur sous **Windows** (Windows 10 et 11 marchent). Palm Desktop ne tourne pas sur les Mac
+  récents.
+
+**1. Installez Palm Desktop.** Il contient le **HotSync Manager**, le programme qui parle au Palm.
+Téléchargez Palm Desktop 6.2.2 sur [PalmDB](https://palmdb.net/app/palm-desktop) et choisissez
+l'**installation complète**. Quand on vous le demande, donnez un nom d'utilisateur à votre Palm : ce sera
+le nom de votre dossier.
+* Socle USB sous Windows 10/11 : installez aussi les **pilotes USB Aceeca**, dont le lien est sur la
+  même page.
+* Si votre Palm ne se synchronise pas (anciens Palm comme le m100) : lancez le **correctif HotSync
+  « legacy » de PimlicoSoft**, lui aussi sur cette page.
+
+**2. Réglez le HotSync Manager.** Son icône (des flèches rouge et bleue en cercle) est à côté de
+l'horloge. Cliquez dessus et cochez **Local USB** pour un socle USB, ou **Local Serial** pour un socle
+série. Pour un socle série, choisissez aussi le port COM de votre adaptateur dans **Setup… > Local**
+(le Gestionnaire de périphériques de Windows l'affiche sous « Ports (COM et LPT) »).
+
+**3. Faites un premier HotSync.** Posez le Palm sur son socle et appuyez sur le **bouton HotSync** du
+socle (ou touchez HotSync sur le Palm). La première fois, Palm Desktop demande à quel utilisateur ce Palm
+appartient. Une fois terminé, votre ordinateur a un dossier `Backup` pour ce Palm.
+
+**4. Installez des applis.** Double-cliquez sur un fichier `.prc` : Palm Desktop le met dans sa file
+d'installation. Il est copié sur le Palm au HotSync suivant.
+
+C'est tout : passez à la section suivante.
+
 ## Mode d'emploi
 
 1. **Installez l'appli :** téléchargez [`WQVPalm-fr.prc`](app/WQVPalm-fr.prc) (français) ou
