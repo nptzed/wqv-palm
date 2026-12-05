@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WQV Photos</title>
+<meta name="description" content="View and save the photos of Casio WQV wrist cameras from Palm HotSync backups. Works offline, nothing is uploaded.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a 2001 Casio gadget, done properly: brushed steel, navy dial, the "Wrist Camera" label
+   IDEA: the watch itself takes the files; photos land on a contact sheet below
+   PICTURE: a 3D black WQV-1, whose screen reacts to the files
+   COLOUR and TYPE: navy dial, steel greys, the label's red-orange and blue; Chakra Petch + Inter
+   LAYOUT: hero (words left, watch right), sticky filter bar, contact sheet, quiet footer */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eceff2,#0d1015);--panel:light-dark(#ffffff,#161b22);--ink:light-dark(#121620,#e8ecf1);
+  --mute:light-dark(#5a6472,#8e99a7);--line:light-dark(#d7dce2,#252c36);
+  --dial:#1b2457;--dial2:#2c3a86;--red:#e8432e;--blue:#3a8dde;--steel:#c9ced5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+button,select{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+.disp{font-family:"Chakra Petch",sans-serif}
+
+/* ---- hero */
+.hero{position:relative;overflow:hidden;color:#e9edf3;
+  background:radial-gradient(1200px 500px at 85% 40%,#2a356f 0%,transparent 60%),linear-gradient(180deg,#232a37,#12161e)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px)}
+.bar{display:flex;align-items:center;gap:12px;padding-block:16px;position:relative}
+.logo{display:flex;align-items:center;gap:10px;font:600 15px "Chakra Petch",sans-serif;color:#dfe4ea}
+.sp{flex:1}
+.lang{display:flex;gap:4px}
+.lang button{min-height:36px;min-width:44px;border-radius:9px;border:1px solid #3a4350;background:transparent;color:#a3adbb;font:600 13px "Chakra Petch",sans-serif}
+.lang button[aria-pressed=true]{background:#e7ebf0;color:#121722;border-color:#e7ebf0}
+.heroin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center;
+  padding-block:clamp(16px,3vw,32px) clamp(28px,4vw,48px);position:relative}
+.kick{font:600 13px "Chakra Petch",sans-serif;color:#aeb7c4}
+h1{font:700 clamp(36px,5.4vw,56px)/1.03 "Chakra Petch",sans-serif;margin:6px 0 14px;text-wrap:balance}
+h1 .w{color:var(--red)}h1 .c{color:var(--blue)}
+.lead{margin:0 0 20px;color:#b9c2ce;max-width:52ch;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#d5dbe3}
+.chips b{font-weight:600;color:#fff}
+
+/* the 3D WQV-1 is the drop zone */
+.stagebox{position:relative;display:grid;justify-items:center;gap:6px}
+.stage3d{width:min(100%,440px);height:clamp(340px,44vw,500px);cursor:pointer;position:relative}
+.stage3d canvas{display:block}
+.stage3d.fallback{display:grid;place-items:center}
+.stage3d.fallback::after{content:"";width:150px;height:200px;border-radius:26px;background:linear-gradient(160deg,#2c2e33,#15161a);box-shadow:0 30px 50px rgba(0,0,0,.45),inset 0 0 0 12px #0a0b0d,inset 0 0 0 34px #2a2c30,inset 0 0 0 36px #6d746e}
+.dropcap{text-align:center;transition:transform .2s}
+.dropcap b{display:block;font:600 18px "Chakra Petch",sans-serif;color:#fff}
+.dropcap>span{display:block;font-size:14px;color:#aeb7c4;margin-bottom:10px}
+.pick{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--red);color:#fff;font:600 15px "Chakra Petch",sans-serif;cursor:pointer}
+.pick:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+body.dragging .dropcap{transform:scale(1.04)}
+body.dragging .stage3d{filter:drop-shadow(0 0 40px rgba(58,141,222,.55))}
+
+/* ---- toolbar */
+.tools{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tools .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-block:12px}
+.tab{min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font:600 15px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tab em{font:500 13px Inter,sans-serif;font-style:normal;color:var(--mute)}
+.tab[aria-pressed=true]{background:var(--dial);border-color:var(--dial);color:#fff}
+.tab[aria-pressed=true] em{color:#b9c4ee}
+.tab:disabled{opacity:.4;cursor:default}
+.act{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font:600 15px "Chakra Petch",sans-serif;text-decoration:none;display:inline-flex;align-items:center}
+.act:disabled{opacity:.4;cursor:default}
+select.sel{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:16px}
+.tab:focus-visible,.act:focus-visible,select:focus-visible,.ph:focus-visible,.lang button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---- sheet */
+main{padding-block:22px 56px}
+.info{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:18px;align-items:start}
+.ph{all:unset;box-sizing:border-box;display:block;cursor:zoom-in;border-radius:14px}
+.pic{position:relative;aspect-ratio:176/144;background:#05070b;border-radius:12px;overflow:hidden;
+  box-shadow:0 1px 0 var(--line),0 8px 22px rgba(10,14,22,.14);transition:transform .18s,box-shadow .18s}
+.ph.mono .pic{aspect-ratio:1}
+.pic img{display:block;width:100%;height:100%;object-fit:contain}
+.ph.mono img{image-rendering:pixelated}
+.ph:hover .pic{transform:translateY(-3px);box-shadow:0 1px 0 var(--line),0 16px 32px rgba(10,14,22,.24)}
+.badge{position:absolute;left:8px;top:8px;font:600 11px/1 "Chakra Petch",sans-serif;padding:5px 7px;border-radius:6px;color:#fff;background:rgba(27,36,87,.92)}
+.m3 .badge{background:rgba(58,141,222,.95)}.m10 .badge{background:rgba(232,67,46,.95)}
+.cap{margin-top:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap b{display:block;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+
+/* empty state: how to */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--dial);color:#fff;font:700 16px "Chakra Petch",sans-serif;margin-bottom:12px}
+.step h3{margin:0 0 6px;font:600 19px/1.2 "Chakra Petch",sans-serif}
+.step p{margin:0;color:var(--mute);font-size:15px}
+.step code{font-size:13px;background:light-dark(#eef1f5,#0f1318);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;display:inline-block;margin-top:6px;color:var(--ink)}
+
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;padding-block:20px}
+
+/* ---- lightbox */
+.lb{position:fixed;inset:0;background:rgba(5,7,11,.94);display:none;z-index:10;grid-template-rows:1fr auto;padding:16px}
+.lb.open{display:grid}
+.stage{display:grid;place-items:center;min-height:0}
+.stage img{max-width:min(92vw,880px);max-height:72vh;width:100%;height:auto;object-fit:contain;border-radius:10px;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.stage img.mono{image-rendering:pixelated;width:min(72vh,92vw);aspect-ratio:1}
+.lbbar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;color:#d9dee6;padding-top:12px}
+.lbbar .t{min-width:220px;text-align:center;font-size:14px}
+.lbbar .t b{display:block;font:600 16px "Chakra Petch",sans-serif;color:#fff}
+.nav{min-width:48px;min-height:48px;border-radius:50%;border:1px solid #3a4250;background:#1a2029;color:#fff;font-size:22px}
+.close{position:absolute;top:12px;right:12px}
+
+@media(max-width:820px){.heroin{grid-template-columns:1fr}.stage3d{height:360px}.how{grid-template-columns:1fr}}
+@media(max-width:600px){.lbbar .t{order:-1;flex-basis:100%}.chips{display:none}}
+@media(prefers-reduced-motion:reduce){.pic,.dropcap{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap bar">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 46 46" aria-hidden="true"><rect x="15" y="1" width="16" height="8" rx="2" fill="#8d949e"/><rect x="15" y="37" width="16" height="8" rx="2" fill="#8d949e"/><rect x="6" y="7" width="34" height="32" rx="7" fill="#c9ced5"/><rect x="10" y="11" width="26" height="22" rx="3" fill="#1b2457"/></svg>
+      WQV Palm
+    </div>
+    <span class="sp"></span>
+    <div class="lang" id="lang"><button data-l="en">EN</button><button data-l="fr">FR</button></div>
+  </div>
+  <div class="wrap heroin">
+    <div>
+      <div class="kick">CASIO · e-data bank</div>
+      <h1><span class="w">Wrist</span> <span class="c">Camera</span> <span data-t="photos"></span></h1>
+      <p class="lead" data-t="intro"></p>
+      <ul class="chips">
+        <li><b>WQVPalm Photos</b> · WQV-1/2/3/10</li>
+        <li><b>WQVLinkDB</b> · WQV-1/2</li>
+        <li><b>WQV Color Link</b> · WQV-3/10</li>
+      </ul>
+    </div>
+    <div class="stagebox">
+      <div class="stage3d" id="stage"></div>
+      <div class="dropcap" id="drop">
+        <b data-t="drop"></b>
+        <span data-t="dropSub"></span>
+        <label class="pick"><span data-t="choose"></span><input id="file" type="file" accept=".pdb,.PDB,.old" multiple hidden></label>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tools" id="toolsBar"><div class="wrap" id="tabs"></div></nav>
+
+<main class="wrap">
+  <div class="info"><span id="msg"></span><span id="hint"></span></div>
+  <div id="grid"></div>
+</main>
+
+<footer><div class="wrap"><span data-t="foot1"></span><span data-t="foot2"></span></div></footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+  <button class="nav close" id="lbClose">×</button>
+  <div class="stage"><img id="lbImg" alt=""></div>
+  <div class="lbbar">
+    <button class="nav" id="lbPrev">‹</button>
+    <div class="t" id="lbTxt"></div>
+    <button class="nav" id="lbNext">›</button>
+    <a class="act" id="lbSave" href="#" data-t="save"></a>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MONO=7229,HDR=24;
+// formats: WQV Palm (creator WQVp), Casio WQV Link (DPLA, WQV-1/2), WQV Color Link (one PDB per photo)
+const TXT={
+ en:{photos:'photos',intro:'Drop the files from your HotSync backup and see every photo from your WQV watches, sorted by watch. Nothing is uploaded: it all happens in your browser.',
+  drop:'Drop your PDB files on the watch',dropSub:'Drag it to spin it around. Its buttons work.',choose:'Choose files',lcdDrop:'DROP HERE',lcdRelease:'RELEASE!',lcdReceive:'RECEIVING',all:'All',filter:'Filter by watch',
+  sortL:'Sort',sNew:'Newest first',sOld:'Oldest first',sFile:'Order on the watch',saveAll:'Save all',save:'Save',
+  s1t:'HotSync your Palm',s1p:'WQV Palm (or Casio WQV Link) copies its photo database to your computer.',
+  s2t:'Find the Backup folder',s2p:'Windows:',s2q:'macOS:',
+  s3t:'Drop them on the watch',s3p:'WQVPalm Photos.PDB, WQVLinkDB.PDB or WQV Color Link files. You can drop several at once.',
+  shown:(a,b)=>a===b?`${b} photo${b>1?'s':''}`:`${a} of ${b} photos`,dup:n=>` · ${n} identical duplicate${n>1?'s':''} hidden`,
+  undated:n=>`${n} photo${n>1?'s':''} dated 1 January 2000: the watch’s clock had not been set`,reading:'Reading…',none:'No photo found in these files.',
+  nodate:'no date',noFile:'No file loaded yet.',close:'Close',prev:'Previous photo',next:'Next photo',
+  foot1:'WQV Palm · free software (MIT) · not affiliated with Casio',foot2:'Your photos never leave your computer.'},
+ fr:{photos:'photos',intro:'Glisse les fichiers de ta sauvegarde HotSync et retrouve toutes les photos de tes montres WQV, rangées par montre. Rien n’est envoyé : tout se passe dans ton navigateur.',
+  drop:'Dépose tes fichiers PDB sur la montre',dropSub:'Glisse-la pour la faire tourner. Ses boutons fonctionnent.',choose:'Choisir des fichiers',lcdDrop:'DEPOSE ICI',lcdRelease:'LACHE !',lcdReceive:'RECEPTION',all:'Toutes',filter:'Filtrer par montre',
+  sortL:'Trier',sNew:'Plus récentes',sOld:'Plus anciennes',sFile:'Ordre de la montre',saveAll:'Tout enregistrer',save:'Enregistrer',
+  s1t:'Fais un HotSync',s1p:'WQV Palm (ou WQV Link de Casio) copie sa base de photos sur ton ordinateur.',
+  s2t:'Trouve le dossier Backup',s2p:'Windows :',s2q:'macOS :',
+  s3t:'Dépose-les sur la montre',s3p:'WQVPalm Photos.PDB, WQVLinkDB.PDB ou les fichiers de WQV Color Link. Tu peux en déposer plusieurs à la fois.',
+  shown:(a,b)=>a===b?`${b} photo${b>1?'s':''}`:`${a} photo${a>1?'s':''} sur ${b}`,dup:n=>` · ${n} doublon${n>1?'s':''} identique${n>1?'s':''} masqué${n>1?'s':''}`,
+  undated:n=>`${n} photo${n>1?'s':''} datée${n>1?'s':''} du 1er janvier 2000 : l’horloge de la montre n’était pas réglée`,reading:'Lecture…',none:'Aucune photo trouvée dans ces fichiers.',
+  nodate:'sans date',noFile:'Aucun fichier chargé.',close:'Fermer',prev:'Photo précédente',next:'Photo suivante',
+  foot1:'WQV Palm · logiciel libre (MIT) · indépendant de Casio',foot2:'Tes photos ne quittent jamais ton ordinateur.'}};
+let lang=(navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en';
+try{const l=localStorage.getItem('wqv-lang');if(l==='en'||l==='fr')lang=l}catch(e){}
+const T=k=>TXT[lang][k];
+const WATCHES=[{k:'all'},{k:'1',n:'WQV-1/2'},{k:'3',n:'WQV-3'},{k:'10',n:'WQV-10'}];
+let items=[],view=[],filter='all',sort='new',cur=-1,dupCount=0;
+
+const u16=(d,o)=>(d[o]<<8)|d[o+1];
+const u32=(d,o)=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];
+const txt=b=>Array.from(b,c=>String.fromCharCode(c)).join('').replace(/[\0 ]+$/,'');
+const pad=n=>String(n).padStart(2,'0');
+function stamp(p){if(p[1]<1||p[1]>12||p[2]<1||p[2]>31)return null;return {y:2000+p[0],mo:p[1],d:p[2],h:p[3],mi:p[4]}}
+function palmDate(sec){if(!sec)return null;const x=new Date(Date.UTC(1904,0,1)+sec*1000);
+  return {y:x.getUTCFullYear(),mo:x.getUTCMonth()+1,d:x.getUTCDate(),h:x.getUTCHours(),mi:x.getUTCMinutes()}}
+const day=t=>lang==='fr'?`${pad(t.d)}/${pad(t.mo)}/${t.y}`:`${t.y}-${pad(t.mo)}-${pad(t.d)}`;
+const fmt=t=>t?`${day(t)} · ${pad(t.h)}:${pad(t.mi)}`:T('nodate');
+const key=t=>t?((((t.y*13+t.mo)*32+t.d)*24+t.h)*60+t.mi):0;
+const label=m=>m===1?'WQV-1/2':'WQV-'+m;
+function fname(it,k){const t=it.t,base=t?`WQV${it.model}_${t.y}${pad(t.mo)}${pad(t.d)}`:`WQV${it.model}_nodate`;
+  const s=(it.title||'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim().slice(0,40);
+  return `${base}_${String(k).padStart(3,'0')}${s?' '+s:''}${it.ext}`}
+
+function records(d){const n=u16(d,76),o=[];for(let i=0;i<n;i++)o.push(u32(d,78+8*i));o.push(d.length);
+  const r=[];for(let k=0;k<n;k++)r.push(d.subarray(o[k],o[k+1]));return r}
+
+function monoFrom(px,highFirst){ // 120x120, 4 bits per pixel, 0 = white
+  const c=document.createElement('canvas');c.width=c.height=120;
+  const x=c.getContext('2d'),im=x.createImageData(120,120);
+  for(let i=0;i<14400;i++){const b=px[i>>1],n=((i&1)===0)===highFirst?b>>4:b&15,v=255-n*17;im.data.set([v,v,v,255],i*4)}
+  x.putImageData(im,0,0);return new Promise(r=>c.toBlob(r,'image/png'))}
+
+function jpegMeta(d){let i=2;
+  while(i+4<=d.length&&d[i]===0xFF){const m=d[i+1];if(m===0xDA)break;const L=u16(d,i+2);
+    if(m===0xE2){const p=d.subarray(i+4,i+2+L),tb=p.subarray(0,p.length-5);
+      return {title:tb.every(c=>c<0x80)?txt(tb):'',t:stamp(p.subarray(p.length-5))}}
+    i+=2+L}
+  return {title:'',t:null}}
+
+function cleanJpeg(b){const out=[];let i=0;   // WQV Color Link cuts JPEGs with 8-byte "DBLK" blocks
+  while(i<b.length){if(b[i]===0x44&&b[i+1]===0x42&&b[i+2]===0x4C&&b[i+3]===0x4B){i+=8;continue}out.push(b[i]);i++}
+  return new Uint8Array(out)}
+
+async function parse(f){
+  const d=new Uint8Array(await f.arrayBuffer()),found=[];
+  if(d.length<78)return found;
+  const type=txt(d.subarray(60,64)),creator=txt(d.subarray(64,68)),dbname=txt(d.subarray(0,32)),recs=records(d);
+  if(creator==='WQVp'&&type==='Data'){
+    for(const r of recs){
+      if(r.length<HDR||txt(r.subarray(0,4))!=='WQVP')continue;
+      const kind=r[4],model=r[5],body=r.subarray(HDR);
+      if(kind===1&&body.length===MONO)found.push({blob:await monoFrom(body.subarray(29),false),title:txt(body.subarray(0,24)),t:stamp(body.subarray(24,29)),model:1,ext:'.png'});
+      else if(kind===2){const m=jpegMeta(body);found.push({blob:new Blob([body],{type:'image/jpeg'}),title:m.title,t:m.t,model,ext:'.jpg'})}}
+  }else if(creator==='DPLA'){
+    for(const r of recs){if(r.length<36+7200)continue;
+      found.push({blob:await monoFrom(r.subarray(36,36+7200),true),title:'',t:palmDate(u32(r,26)),model:1,ext:'.png'})}
+  }else if(creator!=='WQVp'){
+    let all=[];for(const r of recs)all.push(...r);all=new Uint8Array(all);
+    let s=-1;for(let i=0;i+3<all.length;i++)if(all[i]===0xFF&&all[i+1]===0xD8&&all[i+2]===0xFF){s=i;break}
+    if(s>=0){const j=cleanJpeg(all.subarray(s)),m=jpegMeta(j);
+      found.push({blob:new Blob([j],{type:'image/jpeg'}),title:m.title||dbname,t:m.t,model:3,ext:'.jpg'})}}
+  return found}
+
+async function hash(blob){ // FNV-1a over the bytes, enough to spot identical photos
+  const b=new Uint8Array(await blob.arrayBuffer());let h=0x811c9dc5;
+  for(let i=0;i<b.length;i++){h^=b[i];h=Math.imul(h,16777619)>>>0}
+  return h+':'+b.length}
+
+function renderTabs(){
+  const count=k=>k==='all'?items.length:items.filter(i=>String(i.model)===k).length;
+  $('toolsBar').hidden=!items.length;
+  $('toolsBar').setAttribute('aria-label',T('filter'));
+  $('tabs').innerHTML=WATCHES.map(w=>`<button class="tab" data-k="${w.k}" aria-pressed="${filter===w.k}" ${count(w.k)||w.k==='all'?'':'disabled'}>${w.n||T('all')} <em>${count(w.k)}</em></button>`).join('')
+    +`<span class="sp"></span><select class="sel" id="sort" aria-label="${T('sortL')}"><option value="new">${T('sNew')}</option><option value="old">${T('sOld')}</option><option value="file">${T('sFile')}</option></select>`
+    +`<button class="act" id="all" ${view.length?'':'disabled'}>${T('saveAll')} (${view.length})</button>`;
+  $('sort').value=sort}
+
+function howTo(){
+  return `<div class="how">
+  <div class="step"><div class="n">1</div><h3>${T('s1t')}</h3><p>${T('s1p')}</p></div>
+  <div class="step"><div class="n">2</div><h3>${T('s2t')}</h3><p>${T('s2p')} <code>Documents\\Palm OS Desktop\\…\\Backup</code><br>${T('s2q')} <code>~/Documents/Palm/Users/…/Backup</code></p></div>
+  <div class="step"><div class="n">3</div><h3>${T('s3t')}</h3><p>${T('s3p')}</p></div></div>`}
+
+function render(){
+  view=items.filter(i=>filter==='all'||String(i.model)===filter);
+  if(sort==='new')view.sort((a,b)=>key(b.t)-key(a.t)||a.n-b.n);
+  else if(sort==='old')view.sort((a,b)=>key(a.t)-key(b.t)||a.n-b.n);
+  else view.sort((a,b)=>a.n-b.n);
+  renderTabs();
+  const g=$('grid');
+  if(!items.length){$('msg').textContent='';$('hint').textContent='';g.className='';g.innerHTML=howTo();return}
+  g.className='grid';
+  g.innerHTML=view.map((it,i)=>`<button class="ph m${it.model}${it.model===1?' mono':''}" data-i="${i}"><div class="pic"><img alt="" loading="lazy"><span class="badge">${label(it.model)}</span></div><div class="cap"><b></b><span></span></div></button>`).join('');
+  g.querySelectorAll('.ph').forEach((el,i)=>{const it=view[i],img=el.querySelector('img');img.src=it.url;img.alt=it.title||'photo';
+    el.querySelector('.cap b').textContent=it.title||(it.t?day(it.t):T('nodate'));
+    el.querySelector('.cap span').textContent=it.title?fmt(it.t):(it.t?`${pad(it.t.h)}:${pad(it.t.mi)}`:'')});
+  const undated=view.filter(i=>!i.t||i.t.y===2000).length;
+  $('msg').textContent=T('shown')(view.length,items.length)+(dupCount?T('dup')(dupCount):'');
+  $('hint').textContent=undated?T('undated')(undated):''}
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=T(el.dataset.t));
+  $('lbClose').setAttribute('aria-label',T('close'));$('lbPrev').setAttribute('aria-label',T('prev'));$('lbNext').setAttribute('aria-label',T('next'));
+  document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  render()}
+
+async function load(files){
+  items.forEach(it=>URL.revokeObjectURL(it.url));items=[];dupCount=0;$('msg').textContent=T('reading');
+  W()&&(W().busy(true),W().screen({mode:'recv'}));
+  let n=0;const seen=new Set();
+  for(const f of files)for(const p of await parse(f)){
+    const h=await hash(p.blob);if(seen.has(h)){dupCount++;continue}seen.add(h);
+    n++;items.push({...p,n,url:URL.createObjectURL(p.blob)})}
+  items.forEach((it,i)=>it.name=fname(it,i+1));
+  if(filter!=='all'&&!items.some(i=>String(i.model)===filter))filter='all';
+  render();
+  W()&&W().busy(false);
+  lcdPhotos();
+  if(W())W().screen(items.length?{mode:'done',total:items.length}:{mode:'msg',a:'0',b:'PHOTO'});
+  if(files.length&&!items.length)$('msg').textContent=T('none');
+  else if(items.length)$('toolsBar').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+
+function lcdPhotos(){ // the watch's screen browses the photos in the current view
+  if(!W())return;
+  W().setPhotos(view.length,async i=>{
+    const bmp=await createImageBitmap(view[i].blob),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+    const x=c.getContext('2d');x.drawImage(bmp,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);
+    for(let k=0;k<g.length;k++)g[k]=(d[k*4]*299+d[k*4+1]*587+d[k*4+2]*114)/1000;
+    return {gray:g,w:c.width,h:c.height}})}
+
+function open(i){cur=(i+view.length)%view.length;const it=view[cur],img=$('lbImg');
+  img.src=it.url;img.className=it.model===1?'mono':'';img.alt=it.title||'photo';
+  $('lbTxt').innerHTML='<b></b><span></span>';
+  $('lbTxt').querySelector('b').textContent=label(it.model)+(it.title?' · '+it.title:'');
+  $('lbTxt').querySelector('span').textContent=`${fmt(it.t)} · ${cur+1} / ${view.length}`;
+  $('lbSave').href=it.url;$('lbSave').download=it.name;
+  $('lb').classList.add('open');$('lbClose').focus()}
+function close(){$('lb').classList.remove('open');cur=-1}
+
+$('file').addEventListener('change',e=>{if(e.target.files.length)load([...e.target.files])});
+let dragN=0;
+const W=()=>window.wqvWatch;   // the 3D watch, once three.js has loaded (it may never: offline)
+document.addEventListener('dragenter',e=>{e.preventDefault();if(dragN++===0){document.body.classList.add('dragging');W()&&W().screen({mode:'drop',hover:true})}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('dragleave',e=>{e.preventDefault();if(--dragN<=0){dragN=0;document.body.classList.remove('dragging');W()&&W().mode==='drop'&&W().screen({mode:'drop'})}});
+document.addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dragging');
+  if(e.dataTransfer&&e.dataTransfer.files.length)load([...e.dataTransfer.files])});
+window.wqvOpenFiles=()=>$('file').click();
+window.wqvText=()=>TXT[lang];
+
+$('tabs').addEventListener('click',async e=>{
+  const t=e.target.closest('.tab');if(t&&!t.disabled){filter=t.dataset.k;render();lcdPhotos();return}
+  if(e.target.id==='all'){for(const it of view){const a=document.createElement('a');a.href=it.url;a.download=it.name;
+    document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,200))}}});
+$('tabs').addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;render();lcdPhotos()}});
+$('grid').addEventListener('click',e=>{const p=e.target.closest('.ph');if(p)open(+p.dataset.i)});
+$('lbPrev').addEventListener('click',()=>open(cur-1));
+$('lbNext').addEventListener('click',()=>open(cur+1));
+$('lbClose').addEventListener('click',close);
+$('lb').addEventListener('click',e=>{if(e.target===$('lb')||e.target.classList.contains('stage'))close()});
+document.addEventListener('keydown',e=>{if(cur<0)return;
+  if(e.key==='ArrowLeft')open(cur-1);else if(e.key==='ArrowRight')open(cur+1);else if(e.key==='Escape')close()});
+$('lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lang=b.dataset.l;
+  try{localStorage.setItem('wqv-lang',lang)}catch(err){}applyLang();W()&&W().redraw();if(cur>=0)open(cur)});
+applyLang();
+}
+</script>
+<script type="module">
+// The black Casio WQV-1 in 3D, for the WQV Palm viewer.
+// Built from photos and service manuals. The buttons work: ADJUST lights the screen,
+// REVERSE / FORWARD browse the loaded photos, MODE switches between clock and photos.
+// three.js is loaded on demand, so the page still works offline (without the 3D watch)
+let THREE, RoundedBoxGeometry, RoomEnvironment;
+
+const ease = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.3; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const GILL = '"Gill Sans", "Gill Sans MT", Optima, Candara, "Trebuchet MS", sans-serif';
+// WQV-1 black: grained resin case, resin strap
+const BLACK = { id: '1', c: '#25262a', fin: 'grain', strap: 'resin', sc: '#17181b' };
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+function rr(w, h, r, cx = 0, cy = 0) {
+  const s = new THREE.Shape(), x = cx - w / 2, y = cy - h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+const ext = (shape, depth, bevel = 0.02, seg = 3, curve = 16) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: seg, curveSegments: curve });
+function strapGeo(w, len, straight, R, th = 0.18) {
+  const g = new THREE.BoxGeometry(w, len, th, 1, 90, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const s = p.getY(i) + len / 2, t = p.getZ(i);
+    if (s <= straight) { p.setY(i, s); continue; }
+    const a = (s - straight) / R, r = R + t;
+    p.setY(i, straight + r * Math.sin(a)); p.setZ(i, -R + r * Math.cos(a));
+  }
+  // UVs along the strap, for links and weave
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / 2);
+  g.computeVertexNormals();
+  return g;
+}
+function speckle(base, n = 26000, size = 512, light = 0.1) {
+  return canvasTex(size, size, (c, w, h) => {
+    c.fillStyle = base; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${0.12 + Math.random() * 0.22})` : `rgba(255,255,255,${0.03 + Math.random() * light})`;
+      const s = Math.random() < 0.9 ? 1 : 2;
+      c.fillRect(Math.random() * w, Math.random() * h, s, s);
+    }
+  });
+}
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+
+
+function materials(v) {
+  const M = {};
+  if (v.fin === 'grain') {
+    const map = speckle(v.c, 34000, 512, lum(v.c) > 0.5 ? 0.06 : 0.1); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(0.55, 0.55);
+    const bump = speckle('#808080', 30000); bump.colorSpace = THREE.NoColorSpace; bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(0.55, 0.55);
+    M.case = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.5, roughness: 0.6, metalness: 0.2, clearcoat: 0.12, clearcoatRoughness: 0.6 });
+  } else if (v.fin === 'metallic') {
+    const map = speckle(v.c, 20000, 256, 0.12); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    M.case = new THREE.MeshPhysicalMaterial({ map, roughness: 0.38, metalness: 0.55, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  } else if (v.fin === 'steel') {
+    const map = canvasTex(256, 256, (c, w, h) => { c.fillStyle = v.c; c.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.07})`; c.fillRect(0, Math.random() * h, w, 1); } });
+    M.case = new THREE.MeshPhysicalMaterial({ map, roughness: 0.28, metalness: 1 });
+  } else {
+    M.case = new THREE.MeshPhysicalMaterial({ color: v.c, roughness: 0.55, metalness: 0.0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMapIntensity: lum(v.c) > 0.45 ? 0.3 : 1 });
+  }
+  M.black = new THREE.MeshPhysicalMaterial({ color: v.side || 0x0d0e10, roughness: 0.5, metalness: 0.1, clearcoat: 0.3 });
+  M.gloss = new THREE.MeshPhysicalMaterial({ color: v.bezel || 0x08090b, roughness: 0.14, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06 });
+  M.chrome = new THREE.MeshPhysicalMaterial({ color: 0xeef1f5, roughness: 0.08, metalness: 1 });
+  M.steel = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd0, roughness: 0.32, metalness: 1 });
+  M.silver = new THREE.MeshPhysicalMaterial({ color: 0xd3d7dc, roughness: 0.22, metalness: 1, clearcoat: 0.4 });
+  M.btn = new THREE.MeshPhysicalMaterial({ color: v.fin === 'steel' ? 0xb8bcc2 : 0x1b1c20, roughness: 0.5, metalness: v.fin === 'steel' ? 1 : 0.1, clearcoat: 0.3 });
+  if (v.strap === 'metal') {
+    const map = canvasTex(128, 256, (c, w, h) => {
+      c.fillStyle = '#9fa4ab'; c.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 32) { c.fillStyle = '#6f747b'; c.fillRect(0, y, w, 3); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(0, y + 3, w, 2); }
+      c.fillStyle = '#7c8188'; c.fillRect(w * 0.31, 0, 2, h); c.fillRect(w * 0.69, 0, 2, h);
+      for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; c.fillRect(0, Math.random() * h, w, 1); }
+    });
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1, 1.6);
+    M.strap = new THREE.MeshPhysicalMaterial({ map, metalness: 1, roughness: 0.36, side: THREE.DoubleSide });
+  } else if (v.strap === 'nylon') {
+    const map = canvasTex(128, 128, (c, w, h) => {
+      c.fillStyle = v.sc; c.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, y, w, 2); }
+      for (let x = 0; x < w; x += 4) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, 0, 1, h); }
+    });
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(4, 6);
+    M.strap = new THREE.MeshStandardMaterial({ map, color: 0x8a8f99, roughness: 0.95, side: THREE.DoubleSide });
+  } else {
+    M.strap = new THREE.MeshStandardMaterial({ color: v.sc, roughness: 0.74, envMapIntensity: lum(v.sc) > 0.5 ? 0.45 : 1, side: THREE.DoubleSide });
+  }
+  return M;
+}
+
+
+function decal(tex, w, h) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false })); }
+function strapText(lines, col = '#9a9ea4', w = 900, h = 420) {
+  return canvasTex(w, h, (c) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 46px ${GILL}`;
+    lines.forEach((s, i) => { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillText(s, w / 2 + 2, 62 + i * 96 + 2); c.fillStyle = col; c.fillText(s, w / 2, 62 + i * 96); });
+  });
+}
+
+
+function lensWindow(M, y, z, w = 1.75) {
+  const g = new THREE.Group();
+  const win = new THREE.Mesh(new RoundedBoxGeometry(w, 0.04, 0.62, 2, 0.02), new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.03, metalness: 0.2, clearcoat: 1 }));
+  win.position.set(0, y, z); g.add(win);
+  const ir = new THREE.Mesh(new THREE.BoxGeometry(w * 0.35, 0.02, 0.4), new THREE.MeshPhysicalMaterial({ color: 0x2a0508, roughness: 0.1, transparent: true, opacity: 0.85, clearcoat: 1 }));
+  ir.position.set(-w * 0.26, y + 0.015, z); g.add(ir);
+  return g;
+}
+function lensPart(M, x, y, z) {
+  const lens = new THREE.Group();
+  lens.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 40), M.chrome));
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x0b1630, roughness: 0.02, metalness: 0.3, clearcoat: 1, iridescence: 0.9, iridescenceIOR: 1.6 }));
+  eye.scale.y = 0.4; eye.position.y = 0.03; lens.add(eye);
+  lens.position.set(x, y, z); lens.userData.eye = eye;
+  return lens;
+}
+function mkButton(ctx, M, x, y, h, side, name, w = 0.16, d = 0.56) {
+  const b = ctx.part(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, 0.05), M.btn), [side * 0.9, 0, 0], 0.18);
+  b.position.set(x, y, -0.02);
+  b.userData.btn = name; b.userData.dir = new THREE.Vector3(-side, 0, 0); b.userData.press = 0;
+  ctx.btns.push(b);
+  return b;
+}
+function straps(ctx, M, v, topW, topY, botW, botY, lines, extra) {
+  const st = ctx.part(new THREE.Mesh(strapGeo(topW, 5.6, 1.0, 2.2), M.strap), [0, 0.9, -0.6], 0);
+  st.position.set(0, topY, -0.15);
+  const sb = new THREE.Group();
+  const sbm = new THREE.Mesh(strapGeo(botW, 6.2, 1.9, 2.2), M.strap); sbm.scale.y = -1; sb.add(sbm);
+  if (v.strap !== 'metal' && lines) {
+    const d = decal(strapText(lines, lum(v.sc) > 0.5 ? '#3c3f44' : '#9a9ea4'), Math.min(1.95, botW - 0.3), 0.91);
+    d.position.set(0, -0.78, 0.095); sb.add(d);
+  }
+  if (extra) extra(st, sb);
+  const b = ctx.part(sb, [0, -0.9, -0.6], 0);
+  b.position.set(0, botY, -0.15);
+}
+
+
+function buildWQV1(ctx, v, M) {
+  const { part } = ctx;
+  const bs = new THREE.Shape();
+  bs.moveTo(-1.3, 1.86); bs.lineTo(1.3, 1.86); bs.lineTo(1.62, 1.56);
+  bs.lineTo(1.62, -1.9); bs.quadraticCurveTo(1.62, -1.98, 1.55, -2.04); bs.lineTo(1.12, -2.42); bs.lineTo(-1.12, -2.42); bs.lineTo(-1.55, -2.04);
+  bs.quadraticCurveTo(-1.62, -1.98, -1.62, -1.9); bs.lineTo(-1.62, 1.56); bs.lineTo(-1.3, 1.86);
+  const bodyG = ext(bs, 1.1, 0.12, 5, 20); bodyG.translate(0, 0, -0.55);
+  const body = part(new THREE.Mesh(bodyG, M.case), [0, 0, 0]);
+  const bandM = v.band ? new THREE.MeshPhysicalMaterial({ color: v.band, roughness: 0.5, clearcoat: 0.3 }) : M.black;
+  for (const sx of [-1, 1]) { const b = new THREE.Mesh(ext(rr(0.22, 2.9, 0.08), 0.9, 0.05), bandM); b.position.set(sx * 1.73, -0.12, -0.47); body.add(b); }
+  const recess = new THREE.Mesh(ext(rr(1.66, 0.66, 0.08), 0.05, 0.015), M.black); recess.position.set(0, -1.55, 0.6); body.add(recess);
+
+  const bezShape = new THREE.Shape();
+  bezShape.moveTo(-1.33, 1.38); bezShape.lineTo(1.33, 1.38); bezShape.quadraticCurveTo(1.44, 1.38, 1.44, 1.27);
+  bezShape.lineTo(1.4, -0.92); bezShape.quadraticCurveTo(1.39, -1.02, 1.28, -1.02); bezShape.lineTo(-1.28, -1.02);
+  bezShape.quadraticCurveTo(-1.39, -1.02, -1.4, -0.92); bezShape.lineTo(-1.44, 1.27); bezShape.quadraticCurveTo(-1.44, 1.38, -1.33, 1.38);
+  const bezel = part(new THREE.Group(), [0, 0, 1.0], 0.05);
+  const bm = new THREE.Mesh(ext(bezShape, 0.04, 0.02), M.gloss); bm.position.z = 0.62; bezel.add(bm);
+  const BW = 2.9, BH = 2.42, BY = 0.18;
+  const tex = canvasTex(1160, 968, (c, w) => {
+    const S = w / BW, X = q => (q + BW / 2) * S, Y = q => (BH / 2 - (q - BY)) * S;
+    c.textBaseline = 'middle'; c.fillStyle = '#f3f4f6'; c.textAlign = 'center';
+    c.font = '900 50px "Arial Black", Inter, sans-serif'; c.fillText('CASIO', X(-0.52), Y(1.15));
+    c.font = '800 34px Inter, "Arial Narrow", sans-serif'; c.fillText('WATER RESIST', X(0.48), Y(1.15));
+    c.fillStyle = '#2a2c30'; c.beginPath(); c.roundRect(X(-1.07), Y(1.05), 2.14 * S, 2.03 * S, 6); c.fill();
+    const side = (str, x, y, rot) => { c.save(); c.translate(X(x), Y(y)); c.rotate(rot); c.font = '800 24px Inter, sans-serif'; c.fillStyle = '#eceef1'; c.fillText(str, 0, 0); c.restore(); };
+    side('ADJUST/SET', -1.3, 0.78, Math.PI / 2); side('MODE/SELECT', -1.3, -0.42, Math.PI / 2);
+    side('REVERSE', 1.33, 0.86, -Math.PI / 2); side('INFO/EFFECT', 1.33, 0.23, -Math.PI / 2); side('FORWARD', 1.33, -0.48, -Math.PI / 2);
+    c.fillStyle = '#eceef1';
+    for (const [x, y] of [[-1.3, 1.12], [-1.3, -0.8], [1.33, 1.13], [1.33, -0.78]]) { c.beginPath(); c.roundRect(X(x) - 9, Y(y) - 9, 18, 18, 3); c.fill(); }
+    c.font = '800 30px Inter, sans-serif'; c.textAlign = 'right'; c.fillText('SHUTTER', X(-0.13), Y(-0.955));
+    c.textAlign = 'left'; c.fillText('IR BEAM', X(0.13), Y(-0.955));
+    c.fillStyle = '#3d7bff'; c.beginPath(); c.moveTo(X(-0.07), Y(-0.89)); c.lineTo(X(0.07), Y(-0.89)); c.lineTo(X(0), Y(-0.99)); c.closePath(); c.fill();
+  });
+  const bd = decal(tex, BW, BH); bd.position.set(0, BY, 0.685); bezel.add(bd);
+
+  const screen = part(new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.86), ctx.lcdMat), [0, 0, 1.75], 0.1);
+  screen.position.set(0, 0.06, 0.688);
+
+  const shutter = part(new THREE.Group(), [0, -0.35, 1.3], 0.12);
+  shutter.add(new THREE.Mesh(new RoundedBoxGeometry(1.38, 0.34, 0.16, 4, 0.06), M.chrome));
+  const lip = new THREE.Mesh(new RoundedBoxGeometry(1.38, 0.14, 0.1, 3, 0.04), M.black); lip.position.set(0, -0.22, -0.03); shutter.add(lip);
+  shutter.position.set(0, -1.52, 0.66);
+
+  const cs = new THREE.Shape();
+  cs.moveTo(-1.0, 2.4); cs.lineTo(1.0, 2.4); cs.quadraticCurveTo(1.2, 2.4, 1.24, 2.14); cs.lineTo(1.24, 2.0);
+  cs.bezierCurveTo(0.75, 1.98, 0.42, 1.68, 0, 1.68); cs.bezierCurveTo(-0.42, 1.68, -0.75, 1.98, -1.24, 2.0); cs.lineTo(-1.24, 2.14);
+  cs.quadraticCurveTo(-1.2, 2.4, -1.0, 2.4);
+  const capG = ext(cs, 1.2, 0.08, 5, 28); capG.translate(0, 0, -0.5);
+  const cap = part(new THREE.Group(), [0, 0.85, 0.5], 0.08);
+  cap.add(new THREE.Mesh(capG, M.gloss));
+  const capTex = canvasTex(1024, 360, (c, w) => {
+    c.fillStyle = '#7f86d6'; c.beginPath(); c.moveTo(w / 2, 34); c.lineTo(w / 2 + 30, 86); c.lineTo(w / 2 - 30, 86); c.closePath(); c.fill();
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 96px ${GILL}`;
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText('Wrist Camera', w / 2 + 2, 176);
+    c.fillStyle = '#7d8288'; c.fillText('Wrist Camera', w / 2, 172);
+  });
+  const cd = decal(capTex, 2.3, 0.81); cd.position.set(0, 2.06, 0.785); cap.add(cd);
+  cap.add(lensWindow(M, 2.49, 0.08));
+  const lens = part(lensPart(M, 0.48, 2.475, 0.08), [0, 1.5, 0.7], 0.2);
+
+  const btns = ctx.btns;
+  mkButton(ctx, M, -1.9, 0.64, 0.7, -1, 'ADJUST'); mkButton(ctx, M, -1.9, -0.63, 0.7, -1, 'MODE');
+  mkButton(ctx, M, 1.91, 0.89, 0.48, 1, 'REVERSE'); mkButton(ctx, M, 1.91, 0.03, 0.52, 1, 'INFO'); mkButton(ctx, M, 1.91, -0.76, 0.48, 1, 'FORWARD');
+  straps(ctx, M, v, 1.97, 1.9, 2.37, -2.34, ['CMOS SENSOR', '16 GRAY SCALE DISPLAY', 'IMAGE MEMORY 100', 'IR BEAM']);
+
+  return {
+    screen, shutter, lens, lcd: 'mono', shutterName: 'SHUTTER', fitH: 9.0,
+    labels: []
+  };
+}
+
+
+// ---------------------------------------------------------------- scene
+async function createWatch(host, { onClick, text } = {}) {
+  const T = k => (text && text()[k]) || k;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  host.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+  camera.position.set(0, 0, 18);
+  const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-4, 6, 9); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6f9bff, 1.8); rim.position.set(7, 3, -5); scene.add(rim);
+  const warm = new THREE.DirectionalLight(0xffb070, 0.5); warm.position.set(-6, -5, -2); scene.add(warm);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.18));
+
+  const root = new THREE.Group(); scene.add(root);
+  const watch = new THREE.Group(); root.add(watch);
+
+  const lcd = new LCD(480);
+  const lcdTex = new THREE.CanvasTexture(lcd.canvas); lcdTex.colorSpace = THREE.SRGBColorSpace; lcdTex.anisotropy = 8;
+  const lcdMat = new THREE.MeshBasicMaterial({ map: lcdTex, toneMapped: false });
+  lcd.setTheme([190, 196, 182], [30, 33, 28]);
+
+  const parts = [], btns = [];
+  const ctx = { lcdMat, btns, part: (obj, off, delay = 0) => { obj.userData.off = new THREE.Vector3(...off); obj.userData.delay = delay; watch.add(obj); parts.push(obj); return obj; } };
+  const cur = buildWQV1(ctx, BLACK, materials(BLACK));
+  cur.shutter.userData.btn = 'SHUTTER'; cur.shutter.userData.dir = new THREE.Vector3(0, 0, -1); cur.shutter.userData.press = 0; btns.push(cur.shutter);
+  for (const p of parts) p.userData.base = p.position.clone();
+
+  const st = { tY: 0, tX: 0, dragY: 0, dragX: 0, vY: 0, vX: 0, t0: performance.now(), introDone: false, camZ: 18 };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) { st.introDone = true; }
+  let w = 1, h = 1;
+  function resize() {
+    w = host.clientWidth || 1; h = host.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
+    camera.aspect = w / h;
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    st.camZ = camera.position.z = Math.max(cur.fitH / (2 * t), 6.6 / (2 * t * camera.aspect));
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  const ro = new ResizeObserver(resize); ro.observe(host);
+
+  // ---------- drag to turn, click a button to press it, click elsewhere = onClick
+  const cv = renderer.domElement;
+  cv.style.touchAction = 'pan-y';
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const hitButton = e => {
+    const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(btns, true)[0];
+    if (!hit) return null;
+    let o = hit.object; while (o && !o.userData.btn) o = o.parent;
+    return o;
+  };
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) {
+      const r = cv.getBoundingClientRect(); st.tY = ((e.clientX - r.left) / r.width - 0.5) * 0.35; st.tX = ((e.clientY - r.top) / r.height - 0.5) * 0.2;
+      const b = hitButton(e); cv.style.cursor = 'pointer'; cv.title = b ? b.userData.btn : '';
+      return;
+    }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    st.vY = dx * 0.012; st.vX = dy * 0.008; st.dragY += st.vY; st.dragX = Math.max(-1.2, Math.min(1.2, st.dragX + st.vX));
+  });
+  const up = e => {
+    if (drag && drag.moved < 6 && e.type === 'pointerup') { const b = hitButton(e); if (b) pressBtn(b); else if (onClick) onClick(); }
+    drag = null;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { st.tY = 0; st.tX = 0; });
+
+  // ---------- screen
+  let screen = { mode: 'boot' }, lastDraw = 0, lightUntil = 0;
+  const photos = { n: 0, get: null, idx: 0, cache: new Map() };
+  const pad = n => String(n).padStart(2, '0');
+  const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  async function showPhoto(i) {
+    if (!photos.n) { screen = { mode: 'msg', a: 'NO', b: 'DATA' }; lastDraw = 0; return; }
+    photos.idx = (i + photos.n) % photos.n;
+    let img = photos.cache.get(photos.idx);
+    if (!img) { img = await photos.get(photos.idx); photos.cache.set(photos.idx, img); }
+    screen = { mode: 'photo', img, no: photos.idx + 1 }; lastDraw = 0;
+  }
+  function pressBtn(b) {
+    b.userData.press = 1;
+    const name = b.userData.btn;
+    if (name === 'ADJUST') { lightUntil = performance.now() + 3000; lcd.setLight(true); }
+    else if (name === 'FORWARD') showPhoto(photos.idx + 1);
+    else if (name === 'REVERSE') showPhoto(photos.idx - 1);
+    else if (name === 'MODE') { if (screen.mode === 'photo') { screen = { mode: 'drop' }; } else showPhoto(photos.idx); }
+    else if (name === 'INFO') { screen = { mode: 'clock' }; }
+    else if (name === 'SHUTTER' && onClick) onClick();
+    lastDraw = 0;
+  }
+  function drawClock() {
+    const d = new Date(), H = d.getHours();
+    lcd.text(DAYS[d.getDay()], 4, 6, 3); lcd.text(pad(d.getDate()), 80, 6, 3);
+    if (H >= 12) lcd.text('P', 4, 34, 2);
+    lcd.text(`${H % 12 || 12}:${pad(d.getMinutes())}`, (H % 12 || 12) > 9 ? 4 : 22, 52, 4);
+    lcd.text(pad(d.getSeconds()), 78, 92, 3);
+  }
+  function drawLCD(now) {
+    const s = screen; lcd.clear();
+    if (lightUntil && now > lightUntil) { lightUntil = 0; lcd.setLight(false); }
+    if (s.mode === 'boot') {
+      const p = Math.min(1, (now - st.t0) / 1800);
+      if (p > 0.35) lcd.center('WQV', 30, 4);
+      if (p > 0.7) lcd.center('PALM', 70, 3);
+    } else if (s.mode === 'clock') drawClock();
+    else if (s.mode === 'drop') {
+      const k = Math.floor(now / 180) % 4;
+      lcd.center('IR', 8, 4);
+      lcd.text('<'.repeat(k + 1).padEnd(4, ' '), 30, 46, 3);
+      lcd.center(s.hover ? T('lcdRelease') : 'PDB ?', 78, 2);
+      lcd.center(s.hover ? T('lcdReceive') : T('lcdDrop'), 104, 1);
+    } else if (s.mode === 'recv') {
+      lcd.center('RECEIVE', 30, 2);
+      const k = Math.floor(now / 140) % 12;
+      lcd.rect(10, 70, 100, 10, 3); lcd.rect(10 + k * 8, 70, 16, 10, 15);
+    } else if (s.mode === 'done') {
+      lcd.center('OK!', 20, 5); lcd.center(`${s.total} PHOTO${s.total === 1 ? '' : 'S'}`, 70, 2); lcd.center('FORWARD >', 100, 1);
+    } else if (s.mode === 'photo' && s.img) {
+      lcd.image(s.img.gray, s.img.w, s.img.h);
+      lcd.rect(0, 0, 120, 11, 0); lcd.text(`NO.${String(s.no).padStart(3, '0')}`, 2, 2, 1);
+      lcd.text(`${s.no}/${photos.n}`, 118 - lcd.width(`${s.no}/${photos.n}`), 2, 1);
+    } else if (s.mode === 'msg') {
+      lcd.center(s.a || '', 34, 3); lcd.center(s.b || '', 76, 2);
+    }
+    lcd.flush(); lcdTex.needsUpdate = true;
+  }
+
+  // ---------- loop
+  let prev = performance.now(), busy = false, lastFrame = 0;
+  const loop = now => {
+    requestAnimationFrame(loop);
+    if (document.hidden) return;
+    if (busy && now - lastFrame < 200) return;   // leave the CPU to the file reading
+    lastFrame = now;
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    const ip = still ? 1 : Math.min(1, (now - st.t0) / 2600);
+    if (ip >= 1 && !st.introDone) st.introDone = true;
+    for (const p of parts) {
+      const d = p.userData.delay;
+      const kk = st.introDone ? 0 : 4.5 * (1 - back(Math.max(0, Math.min(1, (ip - d * 1.6) / (1 - d * 1.6)))));
+      p.position.copy(p.userData.base).addScaledVector(p.userData.off, kk);
+    }
+    for (const b of btns) { if (b.userData.press > 0) { b.userData.press = Math.max(0, b.userData.press - dt * 5); b.position.addScaledVector(b.userData.dir, 0.07 * Math.sin(Math.min(1, b.userData.press) * Math.PI)); } }
+    if (!drag) { st.vY *= 0.93; st.vX *= 0.93; st.dragY += st.vY; st.dragX = Math.max(-1.2, Math.min(1.2, st.dragX + st.vX)); }
+    const float = !still;
+    const baseY = (st.introDone ? 0 : -1.2 * (1 - ease(ip))) - 0.35;
+    root.rotation.y += ((baseY + st.tY + st.dragY + (float ? Math.sin(now / 2600) * 0.08 : 0)) - root.rotation.y) * Math.min(1, dt * 5);
+    root.rotation.x += ((0.12 + st.tX + st.dragX + (float ? Math.sin(now / 3300) * 0.03 : 0)) - root.rotation.x) * Math.min(1, dt * 5);
+    root.position.y = float ? Math.sin(now / 1900) * 0.08 : 0;
+    if (cur.lens.userData.eye) cur.lens.userData.eye.rotation.y = now / 2000;
+    if (now - lastDraw > (screen.mode === 'recv' || screen.mode === 'drop' ? 90 : 250)) { lastDraw = now; drawLCD(now); }
+    renderer.render(scene, camera);
+  };
+  requestAnimationFrame(loop);
+  setTimeout(() => { if (screen.mode === 'boot') screen = { mode: 'drop' }; }, still ? 0 : 2600);
+
+  return {
+    screen(s) { screen = s; lastDraw = 0; },
+    get mode() { return screen.mode; },
+    // photos for the LCD: count and an async getter returning { gray, w, h } (0 = black, 255 = white)
+    setPhotos(n, get) { photos.n = n; photos.get = get; photos.idx = 0; photos.cache.clear(); },
+    showPhoto,
+    busy(on) { busy = on; },
+    spin(v = 0.45) { st.vY += v; },
+    redraw() { lastDraw = 0; }
+  };
+}
+
+// 120×120 dot-matrix LCD with a home-made 5×7 font.
+const F = {
+  '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],'3':[31,2,4,2,1,17,14],'4':[2,6,10,18,31,2,2],
+  '5':[31,16,30,1,1,17,14],'6':[6,8,16,30,17,17,14],'7':[31,1,2,4,8,8,8],'8':[14,17,17,14,17,17,14],'9':[14,17,17,15,1,2,12],
+  'A':[14,17,17,31,17,17,17],'B':[30,17,17,30,17,17,30],'C':[14,17,16,16,16,17,14],'D':[28,18,17,17,17,18,28],'E':[31,16,16,30,16,16,31],
+  'F':[31,16,16,30,16,16,16],'G':[14,17,16,23,17,17,15],'H':[17,17,17,31,17,17,17],'I':[14,4,4,4,4,4,14],'J':[7,2,2,2,2,18,12],
+  'K':[17,18,20,24,20,18,17],'L':[16,16,16,16,16,16,31],'M':[17,27,21,21,17,17,17],'N':[17,17,25,21,19,17,17],'O':[14,17,17,17,17,17,14],
+  'P':[30,17,17,30,16,16,16],'Q':[14,17,17,17,21,18,13],'R':[30,17,17,30,20,18,17],'S':[15,16,16,14,1,1,30],'T':[31,4,4,4,4,4,4],
+  'U':[17,17,17,17,17,17,14],'V':[17,17,17,17,17,10,4],'W':[17,17,17,21,21,21,10],'X':[17,17,10,4,10,17,17],'Y':[17,17,10,4,4,4,4],
+  'Z':[31,1,2,4,8,16,31],' ':[0,0,0,0,0,0,0],':':[0,12,12,0,12,12,0],'-':[0,0,0,31,0,0,0],'.':[0,0,0,0,0,12,12],'/':[0,1,2,4,8,16,0],
+  '!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],'<':[1,3,7,15,7,3,1],'>':[16,24,28,30,28,24,16],'x':[0,17,10,4,10,17,0],'+':[0,4,4,31,4,4,0],
+  '#':[31,31,31,31,31,31,31]
+};
+
+class LCD {
+  constructor(size = 480) {
+    this.n = 120;
+    this.buf = new Uint8Array(120 * 120); // 0 = empty, 15 = black
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = this.canvas.height = size;
+    this.ctx = this.canvas.getContext('2d');
+    this.light = false;
+    this.cols = [];
+    this.theme = { bg: [190, 196, 182], ink: [30, 33, 28], ghost: 'rgba(0,0,0,.035)' };
+    this.rgb = null;
+    this.setLight(false);
+  }
+  // screen colours: grey-green for the WQV-1/2/3, a colour theme for the WQV-10
+  setTheme(bg, ink, ghost = 'rgba(0,0,0,.035)') { this.theme = { bg, ink, ghost }; this.setLight(this.light); }
+  setLight(on) {
+    this.light = on;
+    const bg = on ? [120, 222, 208] : this.theme.bg, ink = on ? [8, 40, 44] : this.theme.ink;
+    this.cols = Array.from({ length: 16 }, (_, k) => {
+      const t = k / 15;
+      return `rgb(${bg.map((b, i) => Math.round(b + (ink[i] - b) * t)).join(',')})`;
+    });
+    this.bg = `rgb(${bg.join(',')})`;
+  }
+  clear() { this.buf.fill(0); this.rgb = null; }
+  // colour photo (WQV-10): drawn as is over the dot matrix
+  color(img, x0 = 0, y0 = 0, W = 120, H = 120) { this.rgb = { img, x0, y0, W, H }; }
+  px(x, y, v = 15) { if (x >= 0 && y >= 0 && x < 120 && y < 120) this.buf[y * 120 + x] = v; }
+  rect(x, y, w, h, v = 15) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, v); }
+  text(s, x, y, sc = 1, v = 15) {
+    s = String(s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const ch of s) {
+      const g = F[ch] || F['?'];
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++)
+        if (g[r] & (16 >> c)) this.rect(x + c * sc, y + r * sc, sc, sc, v);
+      x += 6 * sc;
+    }
+    return x;
+  }
+  width(s, sc = 1) { return String(s).length * 6 * sc - sc; }
+  center(s, y, sc = 1, v = 15) { return this.text(s, Math.round((120 - this.width(s, sc)) / 2), y, sc, v); }
+  // Image: levels 0..255 (255 = white) on w×h, centre-cropped into the area.
+  image(gray, w, h, x0 = 0, y0 = 0, W = 120, H = 120) {
+    const s = Math.max(W / w, H / h);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const sx = Math.min(w - 1, Math.floor((x - W / 2) / s + w / 2)), sy = Math.min(h - 1, Math.floor((y - H / 2) / s + h / 2));
+      const g = gray[sy * w + sx];
+      this.px(x0 + x, y0 + y, 15 - Math.round(g / 17));
+    }
+  }
+  flush() {
+    const c = this.ctx, S = this.canvas.width / 120;
+    c.fillStyle = this.bg; c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    // ghosts of the unlit dots: LCD texture
+    c.fillStyle = this.light ? 'rgba(0,60,60,.05)' : this.theme.ghost;
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) c.fillRect(x * S, y * S, S - 1, S - 1);
+    for (let i = 0; i < 14400; i++) {
+      const v = this.buf[i];
+      if (!v) continue;
+      c.fillStyle = this.cols[v];
+      c.fillRect((i % 120) * S, Math.floor(i / 120) * S, S - 0.6, S - 0.6);
+    }
+    if (this.rgb) {
+      const { img, x0, y0, W, H } = this.rgb;
+      if (!this._t) this._t = document.createElement('canvas');
+      const t = this._t; t.width = img.width; t.height = img.height; t.getContext('2d').putImageData(img, 0, 0);
+      const s = Math.max(W / img.width, H / img.height), sw = W / s, sh = H / s;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(t, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x0 * S, y0 * S, W * S, H * S);
+      // thin dot grid on top, to keep the screen look
+      c.fillStyle = 'rgba(0,0,0,.18)';
+      for (let k = 0; k <= W; k += 1) c.fillRect((x0 + k) * S - 0.3, y0 * S, 0.6, H * S);
+      for (let k = 0; k <= H; k += 1) c.fillRect(x0 * S, (y0 + k) * S - 0.3, W * S, 0.6);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- start
+// Needs three.js from the internet: offline, a flat stand-in shows instead.
+const host = document.getElementById('stage');
+try {
+  THREE = await import('three');
+  ({ RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js'));
+  ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
+  window.wqvWatch = await createWatch(host, { onClick: () => window.wqvOpenFiles(), text: () => window.wqvText() }); }
+catch (e) { host.classList.add('fallback'); host.addEventListener('click', () => window.wqvOpenFiles()); }
+</script>
+</body>
+</html>
