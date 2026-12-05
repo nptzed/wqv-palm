@@ -72,13 +72,24 @@ body.dragging .stage3d{filter:drop-shadow(0 0 40px rgba(58,141,222,.55))}
 .act{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font:600 15px "Chakra Petch",sans-serif;text-decoration:none;display:inline-flex;align-items:center}
 .act:disabled{opacity:.4;cursor:default}
 select.sel{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:16px}
-.tab:focus-visible,.act:focus-visible,select:focus-visible,.ph:focus-visible,.lang button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tab:focus-visible,.act:focus-visible,select:focus-visible,.pv:focus-visible,.chk:focus-visible,.lnk:focus-visible,.lang button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 /* ---- sheet */
 main{padding-block:22px 56px}
 .info{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:18px;align-items:start}
-.ph{all:unset;box-sizing:border-box;display:block;cursor:zoom-in;border-radius:14px}
+.ph{position:relative;border-radius:14px}
+.pv{all:unset;box-sizing:border-box;display:block;width:100%;cursor:zoom-in;border-radius:14px}
+.picking .pv{cursor:pointer}
+.chk{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:9px;border:2px solid rgba(255,255,255,.85);
+  background:rgba(5,7,11,.45);cursor:pointer;opacity:0;transition:opacity .15s;padding:0}
+.ph:hover .chk,.picking .chk,.chk:focus-visible{opacity:1}
+.ph.on .chk{background:var(--blue);border-color:var(--blue)}
+.ph.on .chk::after{content:"";position:absolute;left:9px;top:4px;width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.ph.on .pic{outline:3px solid var(--blue);outline-offset:2px}
+.selbar{padding-block:0 10px!important;gap:16px!important}
+.lnk{background:none;border:0;color:var(--blue);font:600 14px Inter,sans-serif;min-height:32px;padding:0}
+@media(hover:none){.chk{opacity:1}}
 .pic{position:relative;aspect-ratio:176/144;background:#05070b;border-radius:12px;overflow:hidden;
   box-shadow:0 1px 0 var(--line),0 8px 22px rgba(10,14,22,.14);transition:transform .18s,box-shadow .18s}
 .ph.mono .pic{aspect-ratio:1}
@@ -150,7 +161,8 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
   </div>
 </header>
 
-<nav class="tools" id="toolsBar"><div class="wrap" id="tabs"></div></nav>
+<nav class="tools" id="toolsBar"><div class="wrap" id="tabs"></div>
+  <div class="wrap selbar" id="selbar" hidden><button class="lnk" id="selAll"></button><button class="lnk" id="selNone"></button></div></nav>
 
 <main class="wrap">
   <div class="info"><span id="msg"></span><span id="hint"></span></div>
@@ -178,7 +190,7 @@ const MONO=7229,HDR=24;
 const TXT={
  en:{photos:'photos',intro:'Drop the files from your HotSync backup and see every photo from your WQV watches, sorted by watch. Nothing is uploaded: it all happens in your browser.',
   drop:'Drop your PDB files on the watch',dropSub:'Drag it to spin it around. Its buttons work.',choose:'Choose files',lcdDrop:'DROP HERE',lcdRelease:'RELEASE!',lcdReceive:'RECEIVING',all:'All',filter:'Filter by watch',
-  sortL:'Sort',sNew:'Newest first',sOld:'Oldest first',sFile:'Order on the watch',saveAll:'Save all',save:'Save',
+  sortL:'Sort',sNew:'Newest first',sOld:'Oldest first',sFile:'Order on the watch',saveAll:'Download all (ZIP)',saveSel:n=>`Download ${n} selected (ZIP)`,zipping:'Making the ZIP…',save:'Save',sizeL:'Size of the saved files',size1:'Original size',sizeN:k=>`×${k} pixels`,selAll:'Select all',selNone:'Clear selection',pick:'Select this photo',sizeHint:'Bigger sizes repeat each pixel: no smoothing, no added detail.',
   s1t:'HotSync your Palm',s1p:'WQV Palm (or Casio WQV Link) copies its photo database to your computer.',
   s2t:'Find the Backup folder',s2p:'Windows:',s2q:'macOS:',
   s3t:'Drop them on the watch',s3p:'WQVPalm Photos.PDB, WQVLinkDB.PDB or WQV Color Link files. You can drop several at once.',
@@ -188,7 +200,7 @@ const TXT={
   foot1:'WQV Palm · free software (MIT) · not affiliated with Casio',foot2:'Your photos never leave your computer.'},
  fr:{photos:'photos',intro:'Glisse les fichiers de ta sauvegarde HotSync et retrouve toutes les photos de tes montres WQV, rangées par montre. Rien n’est envoyé : tout se passe dans ton navigateur.',
   drop:'Dépose tes fichiers PDB sur la montre',dropSub:'Glisse-la pour la faire tourner. Ses boutons fonctionnent.',choose:'Choisir des fichiers',lcdDrop:'DEPOSE ICI',lcdRelease:'LACHE !',lcdReceive:'RECEPTION',all:'Toutes',filter:'Filtrer par montre',
-  sortL:'Trier',sNew:'Plus récentes',sOld:'Plus anciennes',sFile:'Ordre de la montre',saveAll:'Tout enregistrer',save:'Enregistrer',
+  sortL:'Trier',sNew:'Plus récentes',sOld:'Plus anciennes',sFile:'Ordre de la montre',saveAll:'Tout télécharger (ZIP)',saveSel:n=>`Télécharger ${n} sélectionnée${n>1?'s':''} (ZIP)`,zipping:'Création du ZIP…',save:'Enregistrer',sizeL:'Taille des fichiers enregistrés',size1:'Taille d\u2019origine',sizeN:k=>`×${k} pixels`,selAll:'Tout sélectionner',selNone:'Tout désélectionner',pick:'Sélectionner cette photo',sizeHint:'Les grandes tailles répètent chaque pixel : pas de lissage, aucun détail ajouté.',
   s1t:'Fais un HotSync',s1p:'WQV Palm (ou WQV Link de Casio) copie sa base de photos sur ton ordinateur.',
   s2t:'Trouve le dossier Backup',s2p:'Windows :',s2q:'macOS :',
   s3t:'Dépose-les sur la montre',s3p:'WQVPalm Photos.PDB, WQVLinkDB.PDB ou les fichiers de WQV Color Link. Tu peux en déposer plusieurs à la fois.',
@@ -200,7 +212,8 @@ let lang=(navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en';
 try{const l=localStorage.getItem('wqv-lang');if(l==='en'||l==='fr')lang=l}catch(e){}
 const T=k=>TXT[lang][k];
 const WATCHES=[{k:'all'},{k:'1',n:'WQV-1/2'},{k:'3',n:'WQV-3'},{k:'10',n:'WQV-10'}];
-let items=[],view=[],filter='all',sort='new',cur=-1,dupCount=0;
+let items=[],view=[],filter='all',sort='new',cur=-1,dupCount=0,scale=1;
+const picked=new Set();   // photos chosen for download (item numbers)
 
 const u16=(d,o)=>(d[o]<<8)|d[o+1];
 const u32=(d,o)=>((d[o]<<24)>>>0)+(d[o+1]<<16)+(d[o+2]<<8)+d[o+3];
@@ -268,8 +281,19 @@ function renderTabs(){
   $('toolsBar').setAttribute('aria-label',T('filter'));
   $('tabs').innerHTML=WATCHES.map(w=>`<button class="tab" data-k="${w.k}" aria-pressed="${filter===w.k}" ${count(w.k)||w.k==='all'?'':'disabled'}>${w.n||T('all')} <em>${count(w.k)}</em></button>`).join('')
     +`<span class="sp"></span><select class="sel" id="sort" aria-label="${T('sortL')}"><option value="new">${T('sNew')}</option><option value="old">${T('sOld')}</option><option value="file">${T('sFile')}</option></select>`
-    +`<button class="act" id="all" ${view.length?'':'disabled'}>${T('saveAll')} (${view.length})</button>`;
-  $('sort').value=sort}
+    +`<select class="sel" id="scale" aria-label="${T('sizeL')}" title="${T('sizeHint')}">${[1,2,4,10].map(k=>`<option value="${k}">${k===1?T('size1'):T('sizeN')(k)}</option>`).join('')}</select>`
+    +`<button class="act" id="all" ${view.length?'':'disabled'}></button>`;
+  $('sort').value=sort;$('scale').value=String(scale);updatePick()}
+
+function pickedInView(){return view.filter(it=>picked.has(it.n))}
+function updatePick(){ // download button + selection bar follow the selection
+  const n=pickedInView().length,b=$('all');
+  if(b&&!b.dataset.busy)b.textContent=n?T('saveSel')(n):`${T('saveAll')} (${view.length})`;
+  const bar=$('selbar');
+  if(bar){bar.hidden=!n;$('selAll').textContent=T('selAll');$('selNone').textContent=T('selNone')}
+  document.querySelectorAll('.ph').forEach(el=>{const it=view[+el.dataset.i];if(!it)return;
+    const on=picked.has(it.n);el.classList.toggle('on',on);el.querySelector('.chk').setAttribute('aria-pressed',on)});
+  document.body.classList.toggle('picking',n>0)}
 
 function howTo(){
   return `<div class="how">
@@ -286,13 +310,14 @@ function render(){
   const g=$('grid');
   if(!items.length){$('msg').textContent='';$('hint').textContent='';g.className='';g.innerHTML=howTo();return}
   g.className='grid';
-  g.innerHTML=view.map((it,i)=>`<button class="ph m${it.model}${it.model===1?' mono':''}" data-i="${i}"><div class="pic"><img alt="" loading="lazy"><span class="badge">${label(it.model)}</span></div><div class="cap"><b></b><span></span></div></button>`).join('');
+  g.innerHTML=view.map((it,i)=>`<div class="ph m${it.model}${it.model===1?' mono':''}" data-i="${i}"><button class="pv"><div class="pic"><img alt="" loading="lazy"><span class="badge">${label(it.model)}</span></div><div class="cap"><b></b><span></span></div></button><button class="chk" aria-pressed="false" aria-label="${T('pick')}" title="${T('pick')}"></button></div>`).join('');
   g.querySelectorAll('.ph').forEach((el,i)=>{const it=view[i],img=el.querySelector('img');img.src=it.url;img.alt=it.title||'photo';
     el.querySelector('.cap b').textContent=it.title||(it.t?day(it.t):T('nodate'));
     el.querySelector('.cap span').textContent=it.title?fmt(it.t):(it.t?`${pad(it.t.h)}:${pad(it.t.mi)}`:'')});
   const undated=view.filter(i=>!i.t||i.t.y===2000).length;
   $('msg').textContent=T('shown')(view.length,items.length)+(dupCount?T('dup')(dupCount):'');
-  $('hint').textContent=undated?T('undated')(undated):''}
+  $('hint').textContent=undated?T('undated')(undated):'';
+  updatePick()}
 
 function applyLang(){
   document.documentElement.lang=lang;
@@ -302,7 +327,7 @@ function applyLang(){
   render()}
 
 async function load(files){
-  items.forEach(it=>URL.revokeObjectURL(it.url));items=[];dupCount=0;$('msg').textContent=T('reading');
+  items.forEach(it=>URL.revokeObjectURL(it.url));items=[];dupCount=0;picked.clear();$('msg').textContent=T('reading');
   W()&&(W().busy(true),W().screen({mode:'recv'}));
   let n=0;const seen=new Set();
   for(const f of files)for(const p of await parse(f)){
@@ -317,6 +342,37 @@ async function load(files){
   if(files.length&&!items.length)$('msg').textContent=T('none');
   else if(items.length)$('toolsBar').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 
+// ZIP without compression (photos are already compressed), file dates from the watch
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+async function exportItem(it){
+  if(scale===1)return {name:it.name,blob:it.blob,t:it.t};
+  const bmp=await createImageBitmap(it.blob),c=document.createElement('canvas');
+  c.width=bmp.width*scale;c.height=bmp.height*scale;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  return {name:it.name.replace(/\.\w+$/,`_x${scale}.png`),blob,t:it.t}}
+
+async function makeZip(list){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;const used=new Set();
+  for(const it of list){
+    let name=it.name;for(let k=2;used.has(name);k++)name=it.name.replace(/(\.\w+)$/,`_${k}$1`);used.add(name);
+    const nm=enc.encode(name),data=new Uint8Array(await it.blob.arrayBuffer()),crc=crc32(data);
+    const t=it.t||{y:2000,mo:1,d:1,h:0,mi:0},time=(t.h<<11)|(t.mi<<5),date=((Math.max(1980,t.y)-1980)<<9)|(t.mo<<5)|t.d;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,time,true);h.setUint16(12,date,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);
+    h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,time,true);c.setUint16(14,date,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);
+    c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    parts.push(h,nm,data);central.push(c,nm);off+=30+nm.length+data.length}
+  const size=central.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,list.length,true);e.setUint16(10,list.length,true);
+  e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e],{type:'application/zip'})}
+
 function lcdPhotos(){ // the watch's screen browses the photos in the current view
   if(!W())return;
   W().setPhotos(view.length,async i=>{
@@ -330,7 +386,7 @@ function open(i){cur=(i+view.length)%view.length;const it=view[cur],img=$('lbImg
   $('lbTxt').innerHTML='<b></b><span></span>';
   $('lbTxt').querySelector('b').textContent=label(it.model)+(it.title?' · '+it.title:'');
   $('lbTxt').querySelector('span').textContent=`${fmt(it.t)} · ${cur+1} / ${view.length}`;
-  $('lbSave').href=it.url;$('lbSave').download=it.name;
+  $('lbSave').href=it.url;$('lbSave').download=scale===1?it.name:it.name.replace(/\.\w+$/,`_x${scale}.png`);
   $('lb').classList.add('open');$('lbClose').focus()}
 function close(){$('lb').classList.remove('open');cur=-1}
 
@@ -347,10 +403,26 @@ window.wqvText=()=>TXT[lang];
 
 $('tabs').addEventListener('click',async e=>{
   const t=e.target.closest('.tab');if(t&&!t.disabled){filter=t.dataset.k;render();lcdPhotos();return}
-  if(e.target.id==='all'){for(const it of view){const a=document.createElement('a');a.href=it.url;a.download=it.name;
-    document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,200))}}});
+  if(e.target.id==='all'){
+    const b=e.target;b.disabled=true;b.dataset.busy='1';b.textContent=T('zipping');
+    try{
+      const list=pickedInView().length?pickedInView():view,files=[];
+      for(const it of list)files.push(await exportItem(it));
+      const zip=await makeZip(files),a=document.createElement('a');
+      a.href=URL.createObjectURL(zip);a.download=filter==='all'?'wqv-photos.zip':`wqv-photos-${filter==='1'?'WQV-1-2':'WQV-'+filter}.zip`;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    }finally{b.disabled=false;delete b.dataset.busy;updatePick()}}});
+$('tabs').addEventListener('change',e=>{if(e.target.id==='scale')scale=+e.target.value});
+$('selAll').addEventListener('click',()=>{view.forEach(it=>picked.add(it.n));updatePick()});
+$('selNone').addEventListener('click',()=>{picked.clear();updatePick()});
 $('tabs').addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;render();lcdPhotos()}});
-$('grid').addEventListener('click',e=>{const p=e.target.closest('.ph');if(p)open(+p.dataset.i)});
+$('grid').addEventListener('click',e=>{const p=e.target.closest('.ph');if(!p)return;const it=view[+p.dataset.i];
+  // while choosing photos, a click anywhere on a card ticks it; otherwise it opens the photo
+  if(e.target.closest('.chk')||document.body.classList.contains('picking')){picked.has(it.n)?picked.delete(it.n):picked.add(it.n);updatePick()}
+  else open(+p.dataset.i)});
+$('lbSave').addEventListener('click',async e=>{if(scale===1||cur<0)return;e.preventDefault();
+  const f=await exportItem(view[cur]),a=document.createElement('a');a.href=URL.createObjectURL(f.blob);a.download=f.name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)});
 $('lbPrev').addEventListener('click',()=>open(cur-1));
 $('lbNext').addEventListener('click',()=>open(cur+1));
 $('lbClose').addEventListener('click',close);
@@ -680,7 +752,9 @@ async function createWatch(host, { onClick, text } = {}) {
   function pressBtn(b) {
     b.userData.press = 1;
     const name = b.userData.btn;
-    if (name === 'ADJUST') { lightUntil = performance.now() + 3000; lcd.setLight(true); }
+    if (name === 'ADJUST') {   // press again to switch the light off (it also goes off by itself after 15 s)
+      if (lightUntil) { lightUntil = 0; lcd.setLight(false); } else { lightUntil = performance.now() + 15000; lcd.setLight(true); }
+    }
     else if (name === 'FORWARD') showPhoto(photos.idx + 1);
     else if (name === 'REVERSE') showPhoto(photos.idx - 1);
     else if (name === 'MODE') { if (screen.mode === 'photo') { screen = { mode: 'drop' }; } else showPhoto(photos.idx); }

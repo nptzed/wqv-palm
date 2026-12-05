@@ -47,7 +47,9 @@ recover photos you transferred years ago. Identical photos are kept only once.
 Open **<https://nptzed.github.io/wqv-palm/>** and drop your PDB files on the watch.
 
 * Photos are sorted by watch and by date. Click one to see it full screen.
-* Save photos one by one, or all at once.
+* Save photos one by one, or tick the ones you want and download them in a ZIP file.
+* Choose the size of the saved files: original, or ×2, ×4, ×10 the number of pixels. Each pixel is
+  simply repeated, with no smoothing and no invented detail.
 * English and French. Nothing is uploaded: your browser reads the files on your computer.
 * Drag the 3D WQV-1 to spin it. Its buttons work: FORWARD and REVERSE browse your photos on its
   screen, ADJUST lights it up.

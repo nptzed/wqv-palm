@@ -53,7 +53,9 @@ qu'une fois.
 Ouvrez **<https://nptzed.github.io/wqv-palm/>** et déposez vos fichiers PDB sur la montre.
 
 * Les photos sont rangées par montre et par date. Cliquez sur une photo pour la voir en grand.
-* Enregistrez-les une par une, ou toutes d'un coup.
+* Enregistrez-les une par une, ou cochez celles que vous voulez et téléchargez-les dans un fichier ZIP.
+* Choisissez la taille des fichiers : d'origine, ou ×2, ×4, ×10 le nombre de pixels. Chaque pixel est
+  simplement répété, sans lissage ni détail inventé.
 * En français et en anglais. Rien n'est envoyé sur Internet : votre navigateur lit les fichiers sur
   votre ordinateur.
 * Faites tourner la WQV-1 en 3D en la glissant. Ses boutons fonctionnent : FORWARD et REVERSE font
