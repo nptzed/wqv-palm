@@ -109,6 +109,11 @@ main{padding-block:22px 56px}
 .step p{margin:0;color:var(--mute);font-size:15px}
 .step code{font-size:13px;background:light-dark(#eef1f5,#0f1318);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;display:inline-block;margin-top:6px;color:var(--ink)}
 
+.ig{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;text-decoration:none;
+  font:600 13px "Chakra Petch",sans-serif;color:#fff;background:linear-gradient(90deg,#e8432e,#c13584 55%,#5b51d8);
+  box-shadow:0 2px 10px rgba(193,53,132,.35);transition:transform .15s}
+.ig:hover{transform:translateY(-1px)}.ig:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+footer a{color:var(--ink);font-weight:600}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;padding-block:20px}
 
@@ -137,6 +142,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
       WQV Palm
     </div>
     <span class="sp"></span>
+    <a class="ig" href="https://instagram.com/c0lvert" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span data-t="ig"></span></a>
     <div class="lang" id="lang"><button data-l="en">EN</button><button data-l="fr">FR</button></div>
   </div>
   <div class="wrap heroin">
@@ -169,7 +175,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
   <div id="grid"></div>
 </main>
 
-<footer><div class="wrap"><span data-t="foot1"></span><span data-t="foot2"></span></div></footer>
+<footer><div class="wrap"><span data-t="foot1"></span><span><span data-t="foot3"></span> <a href="https://instagram.com/c0lvert" target="_blank" rel="noopener">@c0lvert</a></span><span data-t="foot2"></span></div></footer>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true">
   <button class="nav close" id="lbClose">×</button>
@@ -197,7 +203,7 @@ const TXT={
   shown:(a,b)=>a===b?`${b} photo${b>1?'s':''}`:`${a} of ${b} photos`,dup:n=>` · ${n} identical duplicate${n>1?'s':''} hidden`,
   undated:n=>`${n} photo${n>1?'s':''} dated 1 January 2000: the watch’s clock had not been set`,reading:'Reading…',none:'No photo found in these files.',
   nodate:'no date',noFile:'No file loaded yet.',close:'Close',prev:'Previous photo',next:'Next photo',
-  foot1:'WQV Palm · free software (MIT) · not affiliated with Casio',foot2:'Your photos never leave your computer.'},
+  foot1:'WQV Palm · free software (MIT) · not affiliated with Casio',foot2:'Your photos never leave your computer.',ig:'@c0lvert',foot3:'Made by c0lvert · WQV photos on Instagram'},
  fr:{photos:'photos',intro:'Glisse les fichiers de ta sauvegarde HotSync et retrouve toutes les photos de tes montres WQV, rangées par montre. Rien n’est envoyé : tout se passe dans ton navigateur.',
   drop:'Dépose tes fichiers PDB sur la montre',dropSub:'Glisse-la pour la faire tourner. Ses boutons fonctionnent.',choose:'Choisir des fichiers',lcdDrop:'DEPOSE ICI',lcdRelease:'LACHE !',lcdReceive:'RECEPTION',all:'Toutes',filter:'Filtrer par montre',
   sortL:'Trier',sNew:'Plus récentes',sOld:'Plus anciennes',sFile:'Ordre de la montre',saveAll:'Tout télécharger (ZIP)',saveSel:n=>`Télécharger ${n} sélectionnée${n>1?'s':''} (ZIP)`,zipping:'Création du ZIP…',save:'Enregistrer',sizeL:'Taille des fichiers enregistrés',size1:'Taille d\u2019origine',sizeN:k=>`×${k} pixels`,selAll:'Tout sélectionner',selNone:'Tout désélectionner',pick:'Sélectionner cette photo',sizeHint:'Les grandes tailles répètent chaque pixel : pas de lissage, aucun détail ajouté.',
@@ -207,7 +213,7 @@ const TXT={
   shown:(a,b)=>a===b?`${b} photo${b>1?'s':''}`:`${a} photo${a>1?'s':''} sur ${b}`,dup:n=>` · ${n} doublon${n>1?'s':''} identique${n>1?'s':''} masqué${n>1?'s':''}`,
   undated:n=>`${n} photo${n>1?'s':''} datée${n>1?'s':''} du 1er janvier 2000 : l’horloge de la montre n’était pas réglée`,reading:'Lecture…',none:'Aucune photo trouvée dans ces fichiers.',
   nodate:'sans date',noFile:'Aucun fichier chargé.',close:'Fermer',prev:'Photo précédente',next:'Photo suivante',
-  foot1:'WQV Palm · logiciel libre (MIT) · indépendant de Casio',foot2:'Tes photos ne quittent jamais ton ordinateur.'}};
+  foot1:'WQV Palm · logiciel libre (MIT) · indépendant de Casio',foot2:'Tes photos ne quittent jamais ton ordinateur.',ig:'@c0lvert',foot3:'Fait par c0lvert · photos WQV sur Instagram'}};
 let lang=(navigator.language||'en').toLowerCase().startsWith('fr')?'fr':'en';
 try{const l=localStorage.getItem('wqv-lang');if(l==='en'||l==='fr')lang=l}catch(e){}
 const T=k=>TXT[lang][k];

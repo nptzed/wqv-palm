@@ -6,6 +6,8 @@ WQV Palm is a free Palm OS app that downloads the photos of the Casio **WQV-1, W
 WQV-10** wrist camera watches over infrared. One app for all four watches: it detects the model by
 itself. After a HotSync, open the photos in your browser or extract them with a small script.
 
+📸 **Made by c0lvert.** See photos shot with these watches on Instagram: **[@c0lvert](https://instagram.com/c0lvert)**
+
 *Version française : [README.fr.md](README.fr.md)*
 
 ## What you need

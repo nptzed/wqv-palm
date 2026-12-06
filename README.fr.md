@@ -7,6 +7,8 @@ Casio **WQV-1, WQV-2, WQV-3 et WQV-10**. Une seule appli pour les quatre montres
 modèle toute seule. Après un HotSync, ouvrez les photos dans votre navigateur ou sortez-les avec un
 petit script.
 
+📸 **Fait par c0lvert.** Des photos prises avec ces montres sur Instagram : **[@c0lvert](https://instagram.com/c0lvert)**
+
 *English version: [README.md](README.md)*
 
 ## Matériel
